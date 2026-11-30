@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>찬양대 출석부 계정 삭제</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#3c3c3c;--mute:#6b6b6b;--line:#e5e5e5;--soft:#f7f7f7;--g:#58cc02;--red:#ff4b4b}
+@media(prefers-color-scheme:dark){:root{--bg:#131f24;--ink:#f1f7fb;--mute:#a8bcc6;--line:#37464f;--soft:#1c2a31}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:460px;margin:0 auto;padding:36px 20px 64px}
+h1{font-size:26px;line-height:1.25;margin:0 0 10px}
+p{margin:0 0 14px}.mute{color:var(--mute);font-size:15px}
+.box{border:2px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:12px;margin:20px 0}
+input{font:inherit;color:var(--ink);background:var(--soft);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:50px;width:100%}
+button{border:0;border-radius:16px;font:800 17px system-ui,sans-serif;color:#fff;min-height:52px;cursor:pointer}
+.go{background:var(--g);box-shadow:0 4px 0 #58a700}.del{background:var(--red);box-shadow:0 4px 0 #d33131}
+button:disabled{opacity:.6}
+#msg{font-weight:700;min-height:1.6em}
+a{color:#1899d6;font-weight:700}
+</style></head><body><main>
+<h1>계정 삭제</h1>
+<p>찬양대 출석부 계정을 삭제하면 이메일, 이름, 파트, 출석 기록, 미참석 사유가 바로 지워지고 되돌릴 수 없어요.</p>
+<p class="mute">앱에서도 화면 위 이름 버튼 → <b>계정 삭제</b>로 지울 수 있어요. 로그인이 어려우면 <a href="mailto:steel8917@naver.com">steel8917@naver.com</a>으로 가입한 이메일을 적어 보내 주세요.</p>
+
+<form class="box" id="login">
+<input id="em" type="email" placeholder="가입한 이메일" required autocomplete="email" aria-label="이메일">
+<input id="pw" type="password" placeholder="비밀번호" required autocomplete="current-password" aria-label="비밀번호">
+<button class="go" id="lb">로그인</button>
+</form>
+
+<div class="box" id="confirm" hidden>
+<p id="who"></p>
+<button class="del" id="db">계정 삭제하기</button>
+</div>
+<p id="msg" role="status"></p>
+<p class="mute"><a href="privacy.html">개인정보처리방침</a></p>
+
+<script src="supabase-config.js"></script>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb=createClient(window.SUPABASE_URL,window.SUPABASE_KEY,{auth:{persistSession:false}});
+const $=s=>document.querySelector(s),msg=t=>{$('#msg').textContent=t};
+$('#login').addEventListener('submit',async e=>{
+ e.preventDefault();$('#lb').disabled=true;msg('');
+ const r=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+ $('#lb').disabled=false;
+ if(r.error){msg('이메일이나 비밀번호가 맞지 않아요.');return}
+ $('#login').hidden=true;$('#confirm').hidden=false;$('#who').textContent=r.data.user.email+' 계정을 삭제할까요?';
+});
+$('#db').addEventListener('click',async()=>{
+ $('#db').disabled=true;msg('삭제하는 중…');
+ const r=await sb.functions.invoke('admin-tools',{body:{action:'delete_account'}});
+ if(r.error){let code='';try{code=(await r.error.context.json()).error}catch(_){}
+  msg(code==='owner'?'대표 관리자 계정은 삭제할 수 없어요. 다른 사람에게 대표 관리자를 넘긴 뒤 삭제해 주세요.':'삭제하지 못했어요. 잠시 후 다시 시도하거나 메일로 요청해 주세요.');$('#db').disabled=false;return}
+ await sb.auth.signOut();$('#confirm').hidden=true;msg('계정을 삭제했어요. 그동안 함께해 주셔서 고마워요.');
+});
+</script>
+</main></body></html>
